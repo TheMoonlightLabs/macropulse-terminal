@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MacroPulse — Live Macro, Crypto & SEC EDGAR Terminal</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b1020; --card: #131b31; --border: #253256; --text: #e6edf7; --muted: #93a4c4; --accent: #38bdf8; --ok: #34d399; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px; }
+    h1 { margin: 0 0 6px; font-size: 1.8rem; }
+    .sub { color: var(--muted); margin: 0 0 22px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h2 { margin: 0 0 10px; font-size: 1.05rem; color: var(--accent); }
+    pre { background: #080c18; padding: 12px; border-radius: 8px; overflow: auto; font-size: 0.82rem; max-height: 280px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    input, button { background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 0.9rem; }
+    button { background: var(--accent); color: #04111d; font-weight: 700; cursor: pointer; border: none; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; background: #0f2e24; color: var(--ok); border: 1px solid #1f5c45; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>MacroPulse <span class="badge">LIVE KEYLESS API</span></h1>
+    <p class="sub">Real-time Coinbase Exchange, FRED Treasury Yields, US Treasury FiscalData &amp; SEC EDGAR with SHA-256 provenance and deterministic compute-wager oracle verification.</p>
+    <div class="row">
+      <input id="apiBase" size="48" value="https://an-omar-macropulse.moonlightlabs.workers.dev" />
+      <button onclick="loadAll()">Refresh Live Data</button>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>Cross-Asset Risk Regime</h2><pre id="regime">Loading...</pre></div>
+      <div class="card"><h2>Crypto Spot &amp; Spreads</h2><pre id="crypto">Loading...</pre></div>
+      <div class="card"><h2>Macro Yields (FRED + Treasury)</h2><pre id="yields">Loading...</pre></div>
+      <div class="card">
+        <h2>SEC EDGAR Filings</h2>
+        <div class="row">
+          <input id="ticker" value="AAPL" size="8" />
+          <button onclick="loadSec()">Fetch</button>
+        </div>
+        <pre id="sec">Loading...</pre>
+      </div>
+    </div>
+  </div>
+  <script>
+    const base = () => document.getElementById('apiBase').value.replace(/\/+$/, '');
+    async function fetchInto(id, path) {
+      const el = document.getElementById(id);
+      el.textContent = 'Fetching...';
+      try {
+        const res = await fetch(base() + path);
+        el.textContent = JSON.stringify(await res.json(), null, 2);
+      } catch (e) { el.textContent = 'Error: ' + e.message; }
+    }
+    function loadSec() {
+      const t = document.getElementById('ticker').value.trim().toUpperCase() || 'AAPL';
+      fetchInto('sec', '/v1/sec/filings?ticker=' + encodeURIComponent(t) + '&limit=5');
+    }
+    function loadAll() {
+      fetchInto('regime', '/v1/regime');
+      fetchInto('crypto', '/v1/crypto/snapshot?products=BTC-USD,ETH-USD,SOL-USD');
+      fetchInto('yields', '/v1/macro/yields');
+      loadSec();
+    }
+    loadAll();
+  </script>
+</body>
+</html>
